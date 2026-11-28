@@ -41,6 +41,7 @@ Source: [`srs.md`](../srs.md), preserved verbatim at [`docs/source/SRS.md`](sour
 | Redaction and privacy | `security/redaction.py`, report masking, retention fields and expiry | Message redaction assertion; report payload assertion |
 | Secrets optional and never committed | `config.py` defaults; `.env.example` only; `.gitignore` | Repository inspection; no secret values in docs |
 | Ownership isolation | Principal dependency + `owned_investigation` / `_owned_report` | Cross-session 404 test |
+| Production fails closed | `config.production_config_errors`, `main.create_app`, gated docs/debug endpoints | `tests/test_config_security.py` |
 | Rate limiting | `security/ratelimit.py`; per-instance limits | Not load-tested; documented as per-instance |
 | Durable jobs and recovery | `services/jobs.py`, `worker/runner.py` | Retry backoff, expired lease recovery, max-attempt failure tests |
 

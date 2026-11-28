@@ -13,6 +13,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _BACKEND_DIR = Path(__file__).resolve().parent.parent
 
+DEFAULT_SESSION_SECRET = "dev-only-insecure-session-secret-change-me"
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -29,6 +31,9 @@ class Settings(BaseSettings):
     frontend_url: str = "http://localhost:3000"
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     log_level: str = "INFO"
+    # None means: enabled in development, disabled in production.
+    enable_api_docs: bool | None = None
+    enable_debug_endpoints: bool | None = None
 
     # --- database --------------------------------------------------------
     # Local-first MongoDB. Point MONGODB_URL at any local or shared cluster;
@@ -40,7 +45,7 @@ class Settings(BaseSettings):
     seed_demo_data: bool = False
 
     # --- sessions / auth -------------------------------------------------
-    session_secret: str = "dev-only-insecure-session-secret-change-me"
+    session_secret: str = DEFAULT_SESSION_SECRET
     cookie_secure: bool = False
     session_days: int = 30
     anonymous_access_enabled: bool = True
@@ -140,6 +145,35 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment.lower() in {"production", "prod"}
+
+    @property
+    def docs_enabled(self) -> bool:
+        if self.enable_api_docs is not None:
+            return self.enable_api_docs
+        return not self.is_production
+
+    @property
+    def debug_endpoints_enabled(self) -> bool:
+        if self.enable_debug_endpoints is not None:
+            return self.enable_debug_endpoints
+        return not self.is_production
+
+
+def production_config_errors(settings: Settings) -> list[str]:
+    """Return unsafe production settings. An empty list means fail-open is off."""
+    if not settings.is_production:
+        return []
+
+    errors: list[str] = []
+    if settings.session_secret == DEFAULT_SESSION_SECRET or len(settings.session_secret) < 32:
+        errors.append("SESSION_SECRET must be a unique value of at least 32 characters.")
+    if not settings.cookie_secure:
+        errors.append("COOKIE_SECURE must be true.")
+    if "anonymous_access_enabled" not in settings.model_fields_set:
+        errors.append("ANONYMOUS_ACCESS_ENABLED must be set explicitly.")
+    if "*" in settings.cors_origin_list:
+        errors.append("CORS_ORIGINS must not contain '*'.")
+    return errors
 
 
 @lru_cache

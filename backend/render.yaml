@@ -23,6 +23,9 @@ services:
         generateValue: true
       - key: COOKIE_SECURE
         value: "true"
+      # Production requires this to be explicit. Set "false" to force sign-in.
+      - key: ANONYMOUS_ACCESS_ENABLED
+        value: "true"
       - key: FRONTEND_URL
         sync: false
       - key: CORS_ORIGINS

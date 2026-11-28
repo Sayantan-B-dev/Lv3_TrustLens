@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .api import api_router
-from .config import Settings, get_settings
+from .config import Settings, get_settings, production_config_errors
 from .db import client, init_db, settings as db_settings
 from .security.redaction import safe_error
 from .worker.runner import worker_loop
@@ -51,8 +51,13 @@ async def lifespan(app: FastAPI):
     client.close()
 
 
-def create_app() -> FastAPI:
-    settings = get_settings()
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    config_errors = production_config_errors(settings)
+    if config_errors:
+        raise RuntimeError(
+            "Unsafe production configuration: " + " ".join(config_errors)
+        )
     app = FastAPI(
         title="TrustLens API",
         description=(
@@ -61,9 +66,9 @@ def create_app() -> FastAPI:
         ),
         version="1.0.0",
         lifespan=lifespan,
-        docs_url="/docs",
+        docs_url="/docs" if settings.docs_enabled else None,
         redoc_url=None,
-        openapi_url="/openapi.json",
+        openapi_url="/openapi.json" if settings.docs_enabled else None,
     )
 
     app.add_middleware(
@@ -149,7 +154,7 @@ def create_app() -> FastAPI:
         return {
             "name": "TrustLens API",
             "version": "1.0.0",
-            "docs": "/docs",
+            "docs": "/docs" if settings.docs_enabled else None,
             "health": "/health",
             "api": settings.api_prefix,
         }

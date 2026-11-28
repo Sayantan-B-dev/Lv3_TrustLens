@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import timezone
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pymongo.database import Database
 
 from ..config import Settings, get_settings
@@ -99,6 +99,11 @@ def meta():
 
 
 @router.get("/debug/db")
-def debug_db(db: Database = Depends(get_db)):  # intentionally minimal; no secrets
+def debug_db(
+    db: Database = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):  # intentionally minimal; no secrets
+    if not settings.debug_endpoints_enabled:
+        raise HTTPException(status_code=404, detail="Not found.")
     db.command("ping")
     return {"database": "mongodb", "ok": True}
