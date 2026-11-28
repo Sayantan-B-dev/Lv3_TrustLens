@@ -84,6 +84,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def request_context(request: Request, call_next):
         request_id = request.headers.get("x-request-id") or uuid.uuid4().hex[:16]
         request.state.request_id = request_id
+
+        if (
+            request.method in {"POST", "PUT", "PATCH", "DELETE"}
+            and request.url.path.startswith(settings.api_prefix)
+        ):
+            origin = request.headers.get("origin")
+            if origin and origin not in settings.cors_origin_list:
+                rejected = JSONResponse(
+                    status_code=403,
+                    content={
+                        "error": {
+                            "message": "Cross-origin request rejected.",
+                            "status": 403,
+                            "request_id": request_id,
+                        }
+                    },
+                    headers={"X-Request-ID": request_id},
+                )
+                rejected.headers.setdefault("X-Content-Type-Options", "nosniff")
+                return rejected
+
         started = time.monotonic()
         try:
             response = await call_next(request)

@@ -43,7 +43,7 @@ Source: [`srs.md`](../srs.md), preserved verbatim at [`docs/source/SRS.md`](sour
 | Secrets optional and never committed | `config.py` defaults; `.env.example` only; `.gitignore` | Repository inspection; no secret values in docs |
 | Ownership isolation | Principal dependency + `owned_investigation` / `_owned_report` | Cross-session 404 test |
 | Production fails closed | `config.production_config_errors`, `main.create_app`, gated docs/debug endpoints | `tests/test_config_security.py` |
-| Rate limiting | `security/ratelimit.py`; per-instance limits | Not load-tested; documented as per-instance |
+| Rate limiting and CSRF | `security/ratelimit.py` MongoDB counters; origin guard in `main.py` | `tests/test_request_security.py` |
 | Durable jobs and recovery | `services/jobs.py`, `worker/runner.py` | Retry backoff, expired lease recovery, max-attempt failure tests |
 
 ## Mandatory MVP and deliverables
@@ -69,7 +69,7 @@ Source: [`srs.md`](../srs.md), preserved verbatim at [`docs/source/SRS.md`](sour
 2. **TLS/CT completeness:** crt.sh is rate-limited and can be unavailable; revocation is not asserted. Certificate analysis reflects the observed chain, not a guarantee of operator intent.
 3. **Header checks:** only the final response is inspected; proxy/CDN protections can be invisible.
 4. **AI:** optional, evidence-bound and explain-only. It can be unavailable without affecting the deterministic result.
-5. **Rate limiting:** in-process, per instance. Multi-instance deployments need a shared limiter.
+5. **Rate limiting:** counters are shared through MongoDB; per-IP identity depends on correct trusted-proxy configuration.
 6. **Blockchain:** local Hardhat validation only; no testnet deployment was performed (requires explicit approval and funds). Integrity ≠ truth.
 7. **Frontend tests:** Vitest covers formatting helpers; one optional Playwright smoke flow covers the real message → report → verify path. It is not exhaustive visual/interaction coverage and is not part of CI.
 8. **Free-tier hosting:** not deployed by the agent; configuration and caveats are documented.

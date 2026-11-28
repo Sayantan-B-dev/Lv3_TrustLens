@@ -93,6 +93,11 @@ def init_db() -> None:
     database.audit_events.create_index(
         [("created_at", DESCENDING)], name="ix_audit_created"
     )
+    database.rate_limits.create_index(
+        [("expires_at", ASCENDING)],
+        name="ix_rate_limits_expires",
+        expireAfterSeconds=0,
+    )
     database.rule_versions.update_one(
         {"_id": RULESET_VERSION},
         {

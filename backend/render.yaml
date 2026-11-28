@@ -32,6 +32,11 @@ services:
         sync: false
       - key: WORKER_ENABLED
         value: "true"
+      # Render terminates TLS in front of the service, so trust its forwarded IP.
+      - key: TRUST_FORWARDED_FOR
+        value: "true"
+      - key: TRUSTED_PROXY_IPS
+        value: "*"
       - key: AI_PROVIDER
         value: auto
       - key: AI_API_KEY

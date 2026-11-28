@@ -28,6 +28,8 @@ Backend tests use `mongomock` for the document layer and stub DNS/HTTP/TLS for d
 - One browser session cannot read, run or delete another session's investigation (404).
 - Production refuses to start with the default session secret, insecure cookies, an unset anonymous policy or wildcard CORS; docs and debug routes are hidden.
 - The worker sweep removes expired investigations with their jobs and feedback, expired sessions, and aged operational records.
+- Unsafe API mutations with a foreign `Origin` return 403; absent or allowed origins proceed.
+- Rate limits are shared through MongoDB and keyed by principal, or by a trusted-proxy client IP.
 - Oversized/invalid input returns the structured 422 error contract.
 - Report creation is idempotent for an uncommitted report; local verification is digest-consistent when chain is unconfigured.
 - Failed jobs requeue with backoff and reset the investigation; expired leases recover or fail after max attempts.
@@ -50,7 +52,7 @@ Backend tests use `mongomock` for the document layer and stub DNS/HTTP/TLS for d
 
 - The Playwright flow is a single smoke path, not exhaustive interaction or visual-regression coverage; it requires local Chrome and running services.
 - Live URLhaus/crt.sh/OpenAI integrations (external, rate-limited, credential-dependent).
-- Load/performance testing and multi-instance rate limiting.
+- Load/performance testing.
 - Penetration testing or exploitation (out of scope by design).
 - Visual regression/screenshot comparison.
 

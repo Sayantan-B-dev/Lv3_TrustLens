@@ -89,7 +89,7 @@ def submit(
     principal: Principal = Depends(get_principal),
     settings: Settings = Depends(get_settings),
 ):
-    require_rate_limit(request, settings, strict=True)
+    require_rate_limit(db, request, settings, principal=principal, strict=True)
 
     raw = payload.input.strip()
     if not raw:
@@ -221,7 +221,7 @@ def run(
     principal: Principal = Depends(get_principal),
     settings: Settings = Depends(get_settings),
 ):
-    require_rate_limit(request, settings, strict=True)
+    require_rate_limit(db, request, settings, principal=principal, strict=True)
     investigation = owned_investigation(db, principal, investigation_id)
     if investigation.get("status") in {"queued", "running"}:
         raise HTTPException(status_code=409, detail="This investigation is already running.")

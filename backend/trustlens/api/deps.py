@@ -12,7 +12,7 @@ from pymongo.database import Database
 from ..config import Settings, get_settings
 from ..db import get_db
 from ..models import new_audit_event, new_session, utcnow
-from ..security.ratelimit import limiter
+from ..security.ratelimit import allow_request, client_ip
 from ..security.sessions import sign_payload, unsign_payload
 
 SESSION_COOKIE = "tl_session"
@@ -97,12 +97,26 @@ def owner_key(principal: Principal) -> str:
     return f"{principal.kind}:{principal.id}"
 
 
-def require_rate_limit(request: Request, settings: Settings, *, strict: bool = False) -> None:
-    host = request.client.host if request.client else "unknown"
+def require_rate_limit(
+    db: Database,
+    request: Request,
+    settings: Settings,
+    *,
+    principal: Principal | None = None,
+    strict: bool = False,
+) -> None:
     limit = (
         settings.rate_limit_per_minute if strict else settings.general_rate_limit_per_minute
     )
-    allowed, retry_after = limiter.allow(f"{host}:{request.url.path}:{int(strict)}", limit)
+    identity = (
+        f"{principal.kind}:{principal.id}"
+        if principal is not None
+        else client_ip(request, settings)
+    )
+    route = getattr(request.scope.get("route"), "path", request.url.path)
+    allowed, retry_after = allow_request(
+        db, f"{identity}:{route}:{int(strict)}", limit
+    )
     if not allowed:
         raise HTTPException(
             status_code=429,

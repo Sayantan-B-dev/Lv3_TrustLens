@@ -73,6 +73,9 @@ class Settings(BaseSettings):
     # --- rate limiting ---------------------------------------------------
     rate_limit_per_minute: int = 30
     general_rate_limit_per_minute: int = 240
+    # Only enable behind a proxy that overwrites or appends these headers.
+    trust_forwarded_for: bool = False
+    trusted_proxy_ips: str = "127.0.0.1,::1"
 
     # --- safe fetching ---------------------------------------------------
     fetch_timeout_seconds: float = 8.0
