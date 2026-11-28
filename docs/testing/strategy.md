@@ -22,6 +22,7 @@ Backend tests use `mongomock` for the document layer and stub DNS/HTTP/TLS for d
 - Homograph, typosquatting, brand impersonation and shortener heuristics produce findings without claiming proof.
 - Message analysis extracts URLs/emails, detects urgency/credential/payment/secrecy/remote-access patterns, and redacts emails.
 - Risk boundaries: authoritative => Confirmed; two significant => High; one significant => Suspicious; clean full coverage => Low; insufficient coverage/degraded => Inconclusive.
+- Disabled checks are persisted as `skipped_by_policy`, count against coverage, and cannot yield `Low Risk`.
 - Canonical digests are order-independent and content-sensitive; report refs are bytes32.
 - A manual submission is a draft; automatic queues; paused automation saves without queueing.
 - One browser session cannot read, run or delete another session's investigation (404).

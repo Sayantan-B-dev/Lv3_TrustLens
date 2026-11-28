@@ -56,6 +56,24 @@ def test_url_pipeline_produces_evidence_and_low_risk_for_benign_fixture(
     assert detail["indicators"]
 
 
+def test_disabling_checks_cannot_produce_low_risk(client: TestClient, stub_network) -> None:
+    investigation = submit(client, "https://example.com", mode="manual").json()["investigation"]
+    response = client.post(
+        f"/api/v1/investigations/{investigation['id']}/run",
+        json={"checks": ["url.structure"]},
+    )
+    assert response.status_code == 202
+    assert process_one() is True
+    detail = client.get(f"/api/v1/investigations/{investigation['id']}").json()
+
+    assert detail["risk_classification"] == "Inconclusive"
+    assert detail["coverage"] < 0.75
+    statuses = {check["check_id"]: check["status"] for check in detail["checks"]}
+    assert statuses["tls"] == "skipped_by_policy"
+    assert statuses["headers"] == "skipped_by_policy"
+    assert "Skipped checks" in " ".join(detail["ai_explanation"]["limitations"])
+
+
 def test_ssrf_target_is_never_fetched_and_cannot_be_low_risk(client: TestClient) -> None:
     investigation = submit(client, "http://127.0.0.1/admin", mode="manual").json()["investigation"]
     detail = run_and_process(client, investigation["id"])

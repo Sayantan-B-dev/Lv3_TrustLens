@@ -127,6 +127,17 @@ MESSAGE_DEFAULT_CHECKS = [
     "ai",
 ]
 
+URL_CHECKS = {
+    "url.structure",
+    "domain.heuristics",
+    "dns",
+    "redirects",
+    "threat_intel",
+    "tls",
+    "headers",
+    "ct",
+}
+
 SEVERITY_RANK = {"critical": 4, "high": 3, "medium": 2, "low": 1, "info": 0}
 
 
@@ -192,16 +203,71 @@ def _outcome(
     )
 
 
-def _not_run(check_id: str, category: str, title: str, reason: str) -> Outcome:
+def _not_run(
+    check_id: str,
+    category: str,
+    title: str,
+    reason: str,
+    *,
+    status: str = "not_run",
+) -> Outcome:
     return Outcome(
         check_id=check_id,
         category=category,
-        status="not_run",
+        status=status,
         severity="info",
         title=title,
         summary=reason,
         limitations=[reason],
     )
+
+
+def _base_check_id(check_id: str) -> str:
+    return check_id.split(":link", 1)[0]
+
+
+def _skipped_outcomes(
+    outcomes: list[Outcome],
+    requested: set[str],
+    input_type: str,
+    message_urls: list[str],
+) -> list[Outcome]:
+    """Record checks that were disabled or not applicable.
+
+    Disabled checks must stay visible and must reduce coverage; otherwise a
+    user could disable every meaningful check and still receive ``Low Risk``.
+    Checks that do not apply to the input (for example DNS on an IP literal)
+    are recorded as ``not_run`` and excluded from the coverage denominator.
+    """
+    produced = {_base_check_id(outcome.check_id) for outcome in outcomes}
+    expected = set(default_checks(input_type)) - {"ai"}
+    if input_type == "message" and not message_urls:
+        expected -= URL_CHECKS
+
+    extra: list[Outcome] = []
+    for check_id, meta in CHECK_CATALOG.items():
+        if check_id == "ai" or check_id not in expected or check_id in produced:
+            continue
+        if check_id not in requested:
+            extra.append(
+                _not_run(
+                    check_id,
+                    meta["category"],
+                    meta["label"],
+                    "Disabled for this investigation.",
+                    status="skipped_by_policy",
+                )
+            )
+        else:
+            extra.append(
+                _not_run(
+                    check_id,
+                    meta["category"],
+                    meta["label"],
+                    "Not applicable to this input.",
+                )
+            )
+    return extra
 
 
 def _failed(check_id: str, category: str, title: str, exc: BaseException, duration_ms: int = 0) -> Outcome:
@@ -642,11 +708,15 @@ def _finalise(
     assessable = [
         o
         for o in outcomes
-        if o.category != "ai" and o.status in {"completed", "unavailable", "error"}
+        if o.category != "ai"
+        and o.status in {"completed", "unavailable", "error", "skipped_by_policy"}
     ]
     completed = [o for o in assessable if o.status == "completed"]
     unavailable = sorted(
         {o.check_id for o in assessable if o.status in {"unavailable", "error"}}
+    )
+    skipped = sorted(
+        {o.check_id for o in assessable if o.status == "skipped_by_policy"}
     )
 
     applicable = len(assessable)
@@ -657,6 +727,7 @@ def _finalise(
         applicable_checks=applicable,
         input_type=input_type,
         unavailable_sources=unavailable,
+        skipped_checks=skipped,
     )
 
     explanation = explain(
@@ -746,6 +817,7 @@ def run_pipeline(db: Database, investigation: dict, settings: Settings) -> dict:
 
     outcomes: list[Outcome] = []
     indicators: list[dict] = []
+    message_urls: list[str] = []
 
     if investigation.get("input_type") == "message":
         started = time.monotonic()
@@ -773,7 +845,8 @@ def run_pipeline(db: Database, investigation: dict, settings: Settings) -> dict:
                     )
                 )
 
-            targets = message_result.get("urls", [])[:2]
+            message_urls = list(message_result.get("urls", []) or [])
+            targets = message_urls[:2]
             for index, url in enumerate(targets, start=1):
                 suffix = f":link{index}"
                 try:
@@ -831,6 +904,15 @@ def run_pipeline(db: Database, investigation: dict, settings: Settings) -> dict:
             )
         except Exception as exc:
             outcomes.append(_failed("correlation", "correlation", "Threat correlation", exc))
+
+    outcomes.extend(
+        _skipped_outcomes(
+            outcomes,
+            requested,
+            investigation.get("input_type", "url"),
+            message_urls,
+        )
+    )
 
     target = (
         "pasted message"

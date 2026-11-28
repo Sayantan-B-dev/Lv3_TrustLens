@@ -18,6 +18,7 @@ Source: [`srs.md`](../srs.md), preserved verbatim at [`docs/source/SRS.md`](sour
 | Requirement | Implementation | Verification |
 | --- | --- | --- |
 | Exactly five classifications, consistent across API/UI | `intelligence/risk.py`, `lib/types.ts`, risk panel, `/meta` | `tests/test_risk_canonical.py::test_all_five_classifications_are_declared`, API meta test |
+| Disabled checks reduce coverage; `Low Risk` requires ≥75% coverage | `intelligence/pipeline.py` (`skipped_by_policy`), `intelligence/risk.py` (`LOW_RISK_MIN_COVERAGE`) | `tests/test_risk_canonical.py` skipped-coverage tests, `test_api_pipeline.py::test_disabling_checks_cannot_produce_low_risk` |
 | AI cannot assign/override risk | Pipeline computes `RiskAssessment` first; `ai/explain.py` receives it read-only; UI renders server risk | `tests/test_worker_ai.py` (valid + invalid AI output leaves risk unchanged) |
 | Structured AI output + evidence grounding + prompt injection defence | `ai/schema.py`, `ai/provider.py`, `ai/explain.py` | AI tests: unknown evidence triggers fallback; valid evidence accepted |
 | Deterministic fallback without credentials | `AI_PROVIDER=auto/none` → deterministic explainer | API pipeline asserts `deterministic-fallback` and `ai_used=False` |

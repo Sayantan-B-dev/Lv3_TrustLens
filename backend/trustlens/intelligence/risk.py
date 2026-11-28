@@ -11,6 +11,8 @@ RULESET_VERSION = "trustlens-rules-v1"
 
 SEVERITY_WEIGHTS = {"critical": 40, "high": 25, "medium": 12, "low": 4, "info": 0}
 
+LOW_RISK_MIN_COVERAGE = 0.75
+
 RISK_CLASSES = (
     "Low Risk",
     "Suspicious",
@@ -101,10 +103,12 @@ def assess(
     applicable_checks: int,
     input_type: str,
     unavailable_sources: list[str] | None = None,
+    skipped_checks: list[str] | None = None,
 ) -> RiskAssessment:
     unavailable_sources = unavailable_sources or []
+    skipped_checks = skipped_checks or []
     coverage = round(completed_checks / applicable_checks, 3) if applicable_checks else 0.0
-    degraded = bool(unavailable_sources)
+    degraded = bool(unavailable_sources or skipped_checks)
 
     significant = [f for f in findings if f.severity in {"critical", "high"}]
     authoritative = [f for f in findings if f.authoritative]
@@ -117,13 +121,13 @@ def assess(
         classification = "High Risk"
     elif significant or score >= 20:
         classification = "Suspicious"
-    elif coverage >= 0.5:
+    elif coverage >= LOW_RISK_MIN_COVERAGE:
         classification = "Low Risk"
     else:
         classification = "Inconclusive"
 
     # Degraded assessments never silently become "Low Risk".
-    if classification == "Low Risk" and degraded and coverage < 0.75:
+    if classification == "Low Risk" and degraded and coverage < LOW_RISK_MIN_COVERAGE:
         classification = "Inconclusive"
 
     base_confidence = 0.35 + 0.5 * coverage + 0.1 * min(len(significant), 2)
@@ -152,6 +156,10 @@ def assess(
     if unavailable_sources:
         limitations.append(
             "Unavailable sources: " + ", ".join(sorted(set(unavailable_sources))) + ". Their absence is not a clean result."
+        )
+    if skipped_checks:
+        limitations.append(
+            "Skipped checks: " + ", ".join(sorted(set(skipped_checks))) + ". They reduced evidence coverage and cannot be treated as clean."
         )
     if coverage < 1:
         limitations.append(

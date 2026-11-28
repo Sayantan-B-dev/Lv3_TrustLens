@@ -67,6 +67,23 @@ def test_degraded_sources_never_silently_become_low_risk() -> None:
     assert any("Unavailable sources" in limitation for limitation in result.limitations)
 
 
+def test_skipped_checks_reduce_coverage_and_block_low_risk() -> None:
+    result = assess(
+        [],
+        completed_checks=1,
+        applicable_checks=9,
+        input_type="url",
+        skipped_checks=["tls", "headers", "threat_intel"],
+    )
+    assert result.classification == "Inconclusive"
+    assert any("Skipped checks" in limitation for limitation in result.limitations)
+
+
+def test_low_risk_requires_broad_coverage() -> None:
+    result = assess([], completed_checks=5, applicable_checks=8, input_type="url")
+    assert result.classification == "Inconclusive"
+
+
 def test_all_five_classifications_are_declared() -> None:
     assert set(RISK_CLASSES) == {
         "Low Risk",
