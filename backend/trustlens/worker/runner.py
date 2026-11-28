@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 
 from pymongo.database import Database
 
@@ -16,6 +17,7 @@ from ..db import database
 from ..models import utcnow
 from ..security.redaction import safe_error
 from ..services.jobs import claim_job, complete_job, fail_job, recover_expired_leases
+from ..services.retention import purge_expired
 from ..intelligence.pipeline import run_pipeline
 
 logger = logging.getLogger("trustlens.worker")
@@ -77,12 +79,29 @@ def recover(settings: Settings | None = None) -> int:
     return count
 
 
+def _sweep(settings: Settings) -> dict[str, int]:
+    try:
+        counts = purge_expired(database, settings)
+        if any(counts.values()):
+            logger.info("retention sweep removed %s", counts)
+        return counts
+    except Exception as exc:  # pragma: no cover - sweep must not stop the worker
+        logger.warning("retention sweep failed: %s", safe_error(exc, 160))
+        return {}
+
+
 async def worker_loop(stop_event: asyncio.Event, settings: Settings | None = None) -> None:
     settings = settings or get_settings()
+    sweep_interval = max(60, int(settings.retention_sweep_seconds))
     _heartbeat(database, settings, status="starting")
     recover(settings)
+    await asyncio.to_thread(_sweep, settings)
+    last_sweep = time.monotonic()
     logger.info("worker started (poll=%ss)", settings.worker_poll_seconds)
     while not stop_event.is_set():
+        if time.monotonic() - last_sweep >= sweep_interval:
+            await asyncio.to_thread(_sweep, settings)
+            last_sweep = time.monotonic()
         try:
             processed = await asyncio.to_thread(process_one, settings)
         except Exception as exc:  # pragma: no cover - loop safety

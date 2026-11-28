@@ -71,8 +71,14 @@ def init_db() -> None:
     database.investigations.create_index(
         [("reports.id", ASCENDING)], name="ix_investigations_report"
     )
+    database.investigations.create_index(
+        [("expires_at", ASCENDING)], name="ix_investigations_expires"
+    )
     database.jobs.create_index(
         [("idempotency_key", ASCENDING)], unique=True, name="uq_jobs_idempotency"
+    )
+    database.jobs.create_index(
+        [("status", ASCENDING), ("updated_at", ASCENDING)], name="ix_jobs_retention"
     )
     database.jobs.create_index(
         [("status", ASCENDING), ("available_at", ASCENDING), ("created_at", ASCENDING)],
@@ -80,6 +86,9 @@ def init_db() -> None:
     )
     database.feedback.create_index(
         [("investigation_id", ASCENDING)], name="ix_feedback_investigation"
+    )
+    database.feedback.create_index(
+        [("created_at", ASCENDING)], name="ix_feedback_created"
     )
     database.audit_events.create_index(
         [("created_at", DESCENDING)], name="ix_audit_created"

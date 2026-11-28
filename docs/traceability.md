@@ -39,6 +39,7 @@ Source: [`srs.md`](../srs.md), preserved verbatim at [`docs/source/SRS.md`](sour
 | Passive only; no exploitation | No payload/exploit code; GET only; bounded body; no JS execution | Code review; API test uses synthetic responses |
 | TLS verification never disabled | Shared `certifi` context in `security/tlsctx.py` | Live trusted handshake smoke; no `verify=False` in code |
 | Redaction and privacy | `security/redaction.py`, report masking, retention fields and expiry | Message redaction assertion; report payload assertion |
+| Retention enforcement | `services/retention.py`, worker sweep, `expires_at`/retention indexes | `tests/test_retention.py` |
 | Secrets optional and never committed | `config.py` defaults; `.env.example` only; `.gitignore` | Repository inspection; no secret values in docs |
 | Ownership isolation | Principal dependency + `owned_investigation` / `_owned_report` | Cross-session 404 test |
 | Production fails closed | `config.production_config_errors`, `main.create_app`, gated docs/debug endpoints | `tests/test_config_security.py` |

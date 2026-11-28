@@ -27,6 +27,7 @@ Backend tests use `mongomock` for the document layer and stub DNS/HTTP/TLS for d
 - A manual submission is a draft; automatic queues; paused automation saves without queueing.
 - One browser session cannot read, run or delete another session's investigation (404).
 - Production refuses to start with the default session secret, insecure cookies, an unset anonymous policy or wildcard CORS; docs and debug routes are hidden.
+- The worker sweep removes expired investigations with their jobs and feedback, expired sessions, and aged operational records.
 - Oversized/invalid input returns the structured 422 error contract.
 - Report creation is idempotent for an uncommitted report; local verification is digest-consistent when chain is unconfigured.
 - Failed jobs requeue with backoff and reset the investigation; expired leases recover or fail after max attempts.

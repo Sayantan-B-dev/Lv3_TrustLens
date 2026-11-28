@@ -262,6 +262,7 @@ Free tiers sleep, have instance-hour and usage limits, and are not an uptime gua
 - **Web3:** only `report_ref` + `digest` go on-chain; verification proves byte integrity, not truthfulness.
 - **No secrets in the repo.** Env files are ignored; the committed `.env.example` files contain only documented local defaults.
 - **Production fails closed.** The API refuses to start with the default session secret, insecure cookies, an unset anonymous policy or wildcard CORS; API docs and debug routes are hidden unless explicitly enabled.
+- **Retention is enforced.** A bounded worker sweep deletes expired investigations with their jobs and feedback, expired sessions, and aged operational records.
 
 ---
 

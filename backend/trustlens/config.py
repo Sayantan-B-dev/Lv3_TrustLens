@@ -57,6 +57,10 @@ class Settings(BaseSettings):
     # --- retention / privacy --------------------------------------------
     anonymous_retention_days: int = 7
     user_retention_days: int = 90
+    job_retention_days: int = 7
+    feedback_retention_days: int = 180
+    audit_retention_days: int = 90
+    retention_sweep_seconds: int = 3600
 
     # --- worker ----------------------------------------------------------
     worker_enabled: bool = True
