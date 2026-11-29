@@ -176,8 +176,9 @@ Indexes are created automatically on startup when `AUTO_CREATE_SCHEMA=true`. No 
 Run from the repository root. The helper scripts use `backend/.venv` automatically.
 
 ```bash
-# Backend: 66 tests — SSRF/netguard, normalisation, domain, messages, risk, canonical JSON,
-# API ownership, pause/manual mode, reports, worker retries/leases, AI validation fallback
+# Backend: 88 tests — SSRF/netguard, normalisation, domain, messages, risk, canonical JSON,
+# API ownership, pause/manual mode, reports, worker retries/leases, AI validation fallback,
+# retention, origin checks, shared rate limiting and correlation
 python backend/run.py -m pytest
 
 # Frontend typecheck, unit tests and production build
@@ -191,6 +192,9 @@ cd backend/contracts && pnpm test
 
 # Optional browser smoke flow (requires Google Chrome)
 cd frontend && pnpm test:e2e
+
+# Optional live evaluation (requires a running API and worker)
+python scripts/evaluate.py --base-url http://127.0.0.1:8000
 ```
 
 For database changes, update the document access code and index definitions in `backend/trustlens/db.py`; indexes are applied at startup.

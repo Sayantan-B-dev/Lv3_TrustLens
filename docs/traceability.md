@@ -22,7 +22,7 @@ Source: [`srs.md`](../srs.md), preserved verbatim at [`docs/source/SRS.md`](sour
 | AI cannot assign/override risk | Pipeline computes `RiskAssessment` first; `ai/explain.py` receives it read-only; UI renders server risk | `tests/test_worker_ai.py` (valid + invalid AI output leaves risk unchanged) |
 | Structured AI output + evidence grounding + prompt injection defence | `ai/schema.py`, `ai/provider.py`, `ai/explain.py` | AI tests: unknown evidence triggers fallback; valid evidence accepted |
 | Deterministic fallback without credentials | `AI_PROVIDER=auto/none` → deterministic explainer | API pipeline asserts `deterministic-fallback` and `ai_used=False` |
-| Single-page dashboard with working controls | `frontend/components/Dashboard.tsx` and panels; real API client | Vitest formatting tests, `tsc --noEmit`, production build; interactive controls are wired to endpoints (manual checklist) |
+| Single-page dashboard with working controls | `frontend/components/Dashboard.tsx` and panels; real API client | Vitest formatting, API client and RiskPanel tests, `tsc --noEmit`, production build; interactive controls are wired to endpoints (manual checklist) |
 | Responsive, restrained visual design + purposeful anime.js motion | `app/globals.css`, components, anime.js in `ScanState` / risk transitions | Production build; visual review is a manual step |
 | Investigation history + persistence | `Investigation`, history endpoint, `History.tsx` | API tests for history/delete/ownership |
 | Automation automatic/manual + pause/resume | `AutomationSetting`, `/automation`, submit logic | API tests for manual draft, automatic queue, pause behaviour, persisted settings |
@@ -58,10 +58,10 @@ Source: [`srs.md`](../srs.md), preserved verbatim at [`docs/source/SRS.md`](sour
 | Next.js dashboard | Implemented; build/typecheck/tests pass |
 | Reports and blockchain verification | Implemented; local commit/verify passed |
 | Database persistence | Implemented; MongoDB document model and index bootstrap verified against local MongoDB |
-| Tests | 66 backend, 5 frontend, 8 contract tests pass |
+| Tests | 88 backend, 14 frontend, 8 contract tests pass |
 | Documentation | This docs tree, README, SRS copy, AGENTS.md |
 | Reproducible demo | [`docs/demo.md`](demo.md) |
-| Fixtures / evaluation data | [`docs/evaluation/fixtures.json`](evaluation/fixtures.json) |
+| Fixtures / evaluation data | [`docs/evaluation/fixtures.json`](evaluation/fixtures.json); `scripts/evaluate.py` live runner |
 
 ## Known gaps and honest limitations
 
@@ -71,5 +71,5 @@ Source: [`srs.md`](../srs.md), preserved verbatim at [`docs/source/SRS.md`](sour
 4. **AI:** optional, evidence-bound and explain-only. It can be unavailable without affecting the deterministic result.
 5. **Rate limiting:** counters are shared through MongoDB; per-IP identity depends on correct trusted-proxy configuration.
 6. **Blockchain:** local Hardhat validation only; no testnet deployment was performed (requires explicit approval and funds). Integrity ≠ truth.
-7. **Frontend tests:** Vitest covers formatting helpers; one optional Playwright smoke flow covers the real message → report → verify path. It is not exhaustive visual/interaction coverage and is not part of CI.
+7. **Frontend tests:** Vitest covers formatting helpers, API client error handling and RiskPanel rendering; one optional Playwright smoke flow covers the real message → report → verify path. It is not exhaustive visual/interaction coverage and is not part of CI.
 8. **Free-tier hosting:** not deployed by the agent; configuration and caveats are documented.

@@ -48,6 +48,17 @@ Backend tests use `mongomock` for the document layer and stub DNS/HTTP/TLS for d
 - Local Hardhat: deploy registry, commit a real report, verify `verified` with matching digest and report status `verified`.
 - TLS verification against a real public site using certifi roots (this Windows machine's system store lacks a root that certifi includes).
 
+## Evaluation runner
+
+`scripts/evaluate.py` submits the labelled cases in `docs/evaluation/fixtures.json` to a running API and worker, polls each investigation to completion, and prints per-case outcomes plus precision, recall, false-positive rate, mean coverage and latency. It records unavailable checks and cited evidence IDs. Labels are dataset expectations, not proof of real-world accuracy.
+
+```bash
+python backend/run.py
+python scripts/evaluate.py --base-url http://127.0.0.1:8000
+```
+
+The API process embeds the worker when `WORKER_ENABLED=true`.
+
 ## What is not covered
 
 - The Playwright flow is a single smoke path, not exhaustive interaction or visual-regression coverage; it requires local Chrome and running services.
